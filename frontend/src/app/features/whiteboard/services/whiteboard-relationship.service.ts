@@ -219,6 +219,21 @@ export class WhiteboardRelationshipService {
     };
   }
 
+  public configurarTrazadoRelacion(
+    link: joint.dia.Link,
+    esAutoreferencia: boolean,
+    puertoOrigen?: string | null,
+    puertoDestino?: string | null
+  ): void {
+    if (esAutoreferencia) {
+      link.router('manhattan', this.obtenerOpcionesRouterManhattan(true, puertoOrigen, puertoDestino));
+    } else {
+      link.router('normal');
+      link.vertices([]);
+    }
+    link.connector('jumpover', { size: 7, jump: 'arc' });
+  }
+
   // ── Estilo y Marcadores UML ──
 
   public aplicarEstiloRelacion(link: joint.dia.Link, tipo: RelacionDiagrama['tipo'], modoOscuro: boolean, _esClaseAsociacion = false): void {
@@ -330,7 +345,7 @@ export class WhiteboardRelationshipService {
     }
 
     const esAutoreferencia = origenId === destinoId;
-    link.router('manhattan', this.obtenerOpcionesRouterManhattan(esAutoreferencia, puertoOrigen, puertoDestino));
+    this.configurarTrazadoRelacion(link, esAutoreferencia, puertoOrigen, puertoDestino);
 
     this.aplicarEstiloRelacion(link, tipo, modoOscuro);
 
@@ -515,7 +530,7 @@ export class WhiteboardRelationshipService {
     );
 
     // 1. Enlace Principal (Sólido): Una asociación normal y continua que va directamente de cliente a usuario
-    linkPrincipal.router('manhattan', this.obtenerOpcionesRouterManhattan(esAutoreferencia, puertoOrigen, puertoDestino));
+    this.configurarTrazadoRelacion(linkPrincipal, esAutoreferencia, puertoOrigen, puertoDestino);
     this.aplicarEstiloRelacion(linkPrincipal, 'asociacion', modoOscuro, true);
 
     const relacionPrincipal: RelacionDiagrama = {
@@ -566,6 +581,7 @@ export class WhiteboardRelationshipService {
         anchor: { name: 'connectionRatio', args: { ratio: 0.5 } }
       },
       router: { name: 'normal' },
+      connector: { name: 'normal' },
       attrs: {
         line: {
           stroke: colorLinea,
@@ -630,12 +646,11 @@ export class WhiteboardRelationshipService {
         id: celdaDestino.id,
         port: relacion.puerto_destino
       },
-      router: {
-        name: 'manhattan',
-        args: this.obtenerOpcionesRouterManhattan(esAutoreferencia, relacion.puerto_origen, relacion.puerto_destino)
-      },
-      connector: { name: 'rounded', args: { radius: 8 } },
-      vertices: (relacion.vertices || []).map(v => ({ ...v }))
+      router: esAutoreferencia
+        ? { name: 'manhattan', args: this.obtenerOpcionesRouterManhattan(true, relacion.puerto_origen, relacion.puerto_destino) }
+        : { name: 'normal' },
+      connector: { name: 'jumpover', args: { size: 7, jump: 'arc' } },
+      vertices: esAutoreferencia ? (relacion.vertices || []).map(v => ({ ...v })) : []
     });
 
     this.graph.addCell(link);
@@ -720,7 +735,7 @@ export class WhiteboardRelationshipService {
       }
 
       const esAutoreferencia = origId === destId;
-      link.router('manhattan', this.obtenerOpcionesRouterManhattan(esAutoreferencia, puertoOrigen, puertoDestino));
+      this.configurarTrazadoRelacion(link, esAutoreferencia, puertoOrigen, puertoDestino);
 
       this.actualizarEtiquetasCardinalidad(link, existente || relacion, modoOscuro);
       this.aplicarEstiloRelacion(link, (existente || relacion).tipo, modoOscuro, !!(existente || relacion).clase_asociacion_id);
@@ -764,7 +779,7 @@ export class WhiteboardRelationshipService {
     });
 
     const esAutoreferencia = nuevoOrigenId === nuevoDestinoId;
-    link.router('manhattan', this.obtenerOpcionesRouterManhattan(esAutoreferencia, nuevoPuertoOrigen, nuevoPuertoDestino));
+    this.configurarTrazadoRelacion(link, esAutoreferencia, nuevoPuertoOrigen, nuevoPuertoDestino);
 
     this.actualizarEtiquetasCardinalidad(link, relacion, modoOscuro);
 

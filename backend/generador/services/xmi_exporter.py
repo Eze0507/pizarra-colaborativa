@@ -807,10 +807,11 @@ class XMIExporter:
         for cinfo in connector_info_list:
             soid = entidad_duid_map.get(cinfo.get('source_id'), '')
             eoid = entidad_duid_map.get(cinfo.get('target_id'), '')
+            # Enterprise Architect: Mode=1 dibuja una línea directa entre entidades.
             if soid and eoid:
-                c_style = f'Mode=3;EOID={eoid};SOID={soid};Color=-1;LWidth=0;Hidden=0;'
+                c_style = f'Mode=1;EOID={eoid};SOID={soid};Color=-1;LWidth=0;Hidden=0;'
             else:
-                c_style = 'Mode=3;Color=-1;LWidth=0;Hidden=0;'
+                c_style = 'Mode=1;Color=-1;LWidth=0;Hidden=0;'
             ET.SubElement(diag_elements, 'element', {
                 'subject': cinfo['assoc_id'],
                 'style': c_style,

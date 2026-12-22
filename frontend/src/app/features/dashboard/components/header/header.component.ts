@@ -1,7 +1,8 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { EMPTY, Observable, Subject, catchError, exhaustMap, filter, fromEvent, merge, tap, timer } from 'rxjs';
 import { TokenStorageService } from '../../../../core/services/token-storage.service';
 import { ToastNotificationService } from '../../../../core/services/toast-notification.service';
 import { User } from '../../../auth/interfaces/user.interface';
@@ -20,6 +21,10 @@ export class HeaderComponent implements OnInit {
   private readonly tokenStorage = inject(TokenStorageService);
   private readonly invitacionesService = inject(InvitacionesService);
   private readonly toastService = inject(ToastNotificationService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly actualizarInvitaciones$ = new Subject<void>();
+  private invitacionesConocidas = new Set<number>();
+  private invitacionesInicializadas = false;
   public readonly ayudaService = inject(AyudaService);
 
   public currentUser: User | null = null;
@@ -32,7 +37,29 @@ export class HeaderComponent implements OnInit {
 
   public ngOnInit(): void {
     this.currentUser = this.tokenStorage.getUser();
-    this.cargarInvitaciones();
+    merge(
+      timer(0, 5000),
+      fromEvent(document, 'visibilitychange').pipe(filter(() => !document.hidden)),
+      this.actualizarInvitaciones$
+    ).pipe(
+      filter(() => !document.hidden),
+      exhaustMap(() => this.invitacionesService.cargarInvitaciones().pipe(
+        tap(invitaciones => {
+          const nuevas = this.invitacionesInicializadas
+            ? invitaciones.filter(inv => !this.invitacionesConocidas.has(inv.id))
+            : [];
+          this.invitacionesConocidas = new Set(invitaciones.map(inv => inv.id));
+          this.invitacionesInicializadas = true;
+          if (nuevas.length > 0) {
+            this.toastService.info(
+              nuevas.length === 1 ? 'Tienes una nueva invitación para colaborar.' : `Tienes ${nuevas.length} nuevas invitaciones para colaborar.`
+            );
+          }
+        }),
+        catchError(() => EMPTY)
+      )),
+      takeUntilDestroyed(this.destroyRef)
+    ).subscribe();
   }
 
   public toggleAyuda(): void {
@@ -40,11 +67,7 @@ export class HeaderComponent implements OnInit {
   }
 
   public cargarInvitaciones(): void {
-    this.invitacionesService.cargarInvitaciones().subscribe({
-      error: () => {
-        // Manejo silencioso para no interrumpir el flujo del usuario
-      }
-    });
+    this.actualizarInvitaciones$.next();
   }
 
   public toggleNotificaciones(): void {

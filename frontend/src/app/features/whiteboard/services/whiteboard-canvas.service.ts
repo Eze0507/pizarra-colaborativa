@@ -154,16 +154,13 @@ export class WhiteboardCanvasService {
             }
           }
         },
-        defaultRouter: {
-          name: 'manhattan',
-          args: { step: 10, padding: 20, maxAllowedDirectionChange: 90, perpendicular: true }
-        },
-        defaultConnector:  { name: 'rounded', args: { radius: 8 } },
+        defaultRouter: { name: 'normal' },
+        defaultConnector: { name: 'jumpover', args: { size: 7, jump: 'arc' } },
         defaultLink: () => {
           const colorLinea = this.modoOscuro ? '#EDEDED' : '#222222';
           return new joint.shapes.standard.Link({
-            router: { name: 'manhattan', args: { step: 10, padding: 20, maxAllowedDirectionChange: 90, perpendicular: true } },
-            connector: { name: 'rounded', args: { radius: 8 } },
+            router: { name: 'normal' },
+            connector: { name: 'jumpover', args: { size: 7, jump: 'arc' } },
             attrs: {
               line: { stroke: colorLinea, strokeWidth: 1.8, strokeDasharray: '4 2', targetMarker: { type: 'none' } }
             }
@@ -584,7 +581,7 @@ export class WhiteboardCanvasService {
               link.source({ id: celdaOrigenAnt.id, ...(relPrevia.puerto_origen ? { port: relPrevia.puerto_origen } : {}) });
               link.target({ id: celdaDestinoAnt.id, ...(relPrevia.puerto_destino ? { port: relPrevia.puerto_destino } : {}) });
               const esAuto = relPrevia.entidad_origen_id === relPrevia.entidad_destino_id;
-              link.router('manhattan', this.relationshipService.obtenerOpcionesRouterManhattan(esAuto, relPrevia.puerto_origen, relPrevia.puerto_destino));
+              this.relationshipService.configurarTrazadoRelacion(link, esAuto, relPrevia.puerto_origen, relPrevia.puerto_destino);
             }
           }
           return;
